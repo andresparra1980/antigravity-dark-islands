@@ -117,10 +117,35 @@ const fs = require('fs');
 const path = require('path');
 
 function stripJsonc(text) {
-    text = text.replace(/\/\/(?=(?:[^"\\\\]|\\\\.)*$)/gm, '');
-    text = text.replace(/\/\*[\s\S]*?\*\//g, '');
-    text = text.replace(/,\s*([}\]])/g, '\$1');
-    return text;
+    let result = '';
+    let i = 0;
+    let inString = false;
+    while (i < text.length) {
+        if (inString) {
+            if (text[i] === '\\\\') {
+                result += text[i] + text[i+1];
+                i += 2;
+                continue;
+            }
+            if (text[i] === '"') inString = false;
+            result += text[i++];
+        } else {
+            if (text[i] === '"') {
+                inString = true;
+                result += text[i++];
+            } else if (text[i] === '/' && text[i+1] === '/') {
+                while (i < text.length && text[i] !== '\n') i++;
+            } else if (text[i] === '/' && text[i+1] === '*') {
+                i += 2;
+                while (i < text.length && !(text[i] === '*' && text[i+1] === '/')) i++;
+                i += 2;
+            } else {
+                result += text[i++];
+            }
+        }
+    }
+    result = result.replace(/,\s*([}\]])/g, '\$1');
+    return result;
 }
 
 const scriptDir = '${SCRIPT_DIR_ESCAPED}';
